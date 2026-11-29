@@ -7,7 +7,7 @@
   let parentUnlocked = false;
 
   // Shown small on the home screen, so it's easy to tell which copy of the app is open.
-  const APP_VERSION = 22;
+  const APP_VERSION = 23;
 
   // The person using the app right now (picked on "Who are you?").
   let currentId = null;
@@ -400,7 +400,7 @@
 
   function drawMapOnly() {
     const wrap = document.getElementById('map-wrap');
-    if (wrap) wrap.innerHTML = RoomMap.render(room(), mapPieces(), { step: mapStep, selected: mapSelected });
+    if (wrap) wrap.innerHTML = RoomMap.render(room(), mapPieces(), { step: mapStep, selected: mapSelected, frame: drag && drag.moved ? drag.frame : null });
   }
 
   function drawMapAll() {
@@ -435,7 +435,8 @@
       d = { kind: el.dataset.tray === 'piece' ? 'new-piece' : 'new-wall', type: el.dataset.tray, id: el.dataset.id, el };
     } else if (el.dataset.map === 'stretch') {
       const item = r.wallItems.find(it => it.id === el.dataset.id);
-      d = { kind: 'stretch', id: el.dataset.id, item, piece: item ? null : pieceById(el.dataset.id) };
+      const piece = item ? null : pieceById(el.dataset.id);
+      d = { kind: 'stretch', id: el.dataset.id, h: el.dataset.h || 'w', item, piece, st: piece && piece.place ? RoomMap.resizeStart(r, piece) : null };
     } else if (el.dataset.map === 'handle') {
       d = { kind: 'handle', dim: el.dataset.dim };
     } else if (el.dataset.map === 'wall') {
@@ -450,6 +451,9 @@
     d.x0 = e.clientX;
     d.y0 = e.clientY;
     d.moved = false;
+    // The map holds still while something is dragged, so the edge stays under the finger.
+    const svgEl = document.getElementById('map-svg');
+    if (svgEl) d.frame = { vb: svgEl.getAttribute('viewBox'), ox: Number(svgEl.dataset.ox), oy: Number(svgEl.dataset.oy) };
     if (d.kind === 'piece' && d.piece && d.piece.place && !isWallPiece(d.piece)) {
       const pt = toRoom(e);
       d.off = { x: pt.x - d.piece.place.x, y: pt.y - d.piece.place.y };
@@ -489,9 +493,10 @@
     }
     if (drag.kind === 'stretch') {
       if (drag.item) RoomMap.stretchItem(r, drag.item, pt.x, pt.y);
-      else if (drag.piece && drag.piece.place) RoomMap.stretchPiece(r, drag.piece, pt.x, pt.y);
+      else if (drag.piece && drag.piece.place && drag.st) RoomMap.resizePiece(r, drag.piece, drag.h, pt.x, pt.y, drag.st);
     } else if (drag.kind === 'handle') {
-      RoomMap.resize(r, drag.dim, drag.dim === 'w' ? pt.x : pt.y, mapPieces());
+      if (drag.dim !== 'd') RoomMap.resize(r, 'w', pt.x, mapPieces());
+      if (drag.dim !== 'w') RoomMap.resize(r, 'd', pt.y, mapPieces());
     } else if (drag.kind === 'piece' && isWallPiece(drag.piece)) {
       RoomMap.placeCloset(r, drag.piece, pt.x, pt.y);
     } else if (drag.kind === 'piece') {
@@ -551,6 +556,8 @@
       else RoomMap.settle(r, d.piece);
     } else if (d.kind === 'wall') {
       if (farOutside(r, pt)) r.wallItems = r.wallItems.filter(it => it !== d.item);
+    } else if (d.kind === 'stretch' && d.piece && d.piece.place) {
+      RoomMap.clampInside(r, d.piece);
     }
     saveOrWarn();
     Effects.pop();

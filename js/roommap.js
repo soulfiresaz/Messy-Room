@@ -88,6 +88,52 @@ const RoomMap = (() => {
       `<rect x="${-W / 2}" y="${-Tp - D}" width="${W}" height="${D + Tp + 16}" fill="transparent"/>` + o + sel + '</g>';
   }
 
+  // ---------- Resizing from a corner that stays put ----------
+  // A piece keeps its back-left corner where it is; the side, the front or the corner
+  // follows the finger. h: 'w' (side), 'd' (front) or 'c' (corner, both).
+
+  const DEPTH_AXIS = r => WALL_AXIS[(r + 1) % 4];
+
+  function resizeStart(room, p) {
+    if (p.kind === 'closet') {
+      fixClosetPlace(p);
+      const f = Furniture.footprint(p), fr = wallFrame(room, p.place.wall, p.place.pos);
+      const a = fr.a * Math.PI / 180;
+      return { closet: true, ox: fr.x, oy: fr.y, ax: [Math.cos(a), Math.sin(a)], n: [-Math.sin(a), Math.cos(a)], w0: f.w, d0: f.d, pos0: p.place.pos, wall: p.place.wall };
+    }
+    const r = (p.place.rot || 0) % 4, f = Furniture.footprint(p);
+    const a = WALL_AXIS[r], b = DEPTH_AXIS(r);
+    return { a, b, w0: f.w, d0: f.d, x: p.place.x - a[0] * f.w / 2 - b[0] * f.d / 2, y: p.place.y - a[1] * f.w / 2 - b[1] * f.d / 2 };
+  }
+
+  function resizePiece(room, p, h, x, y, st) {
+    const wide = h !== 'd', deep = h !== 'w' && Furniture.canDeepen(p);
+    if (st.closet) {
+      const lx = (x - st.ox) * st.ax[0] + (y - st.oy) * st.ax[1];
+      const ly = (x - st.ox) * st.n[0] + (y - st.oy) * st.n[1];
+      if (wide) Furniture.setWidth(p, Math.max(2, Math.min(lx + st.w0 / 2, wallLength(room, st.wall))));
+      if (deep) Furniture.setDepth(p, Math.max(1.5, -ly - T));
+      const w = Furniture.footprint(p).w;
+      p.place.pos = st.pos0 + [1, 1, -1, -1][st.wall] * (w - st.w0) / 2;
+      clampCloset(room, p);
+      return;
+    }
+    const vx = x - st.x, vy = y - st.y;
+    if (wide) Furniture.setWidth(p, Math.max(0.8, vx * st.a[0] + vy * st.a[1]));
+    if (deep) Furniture.setDepth(p, Math.max(0.8, vx * st.b[0] + vy * st.b[1]));
+    const f = Furniture.footprint(p);
+    p.place.x = st.x + st.a[0] * f.w / 2 + st.b[0] * f.d / 2;
+    p.place.y = st.y + st.a[1] * f.w / 2 + st.b[1] * f.d / 2;
+  }
+
+  // Keep a piece inside the room without turning it.
+  function clampInside(room, p) {
+    if (p.kind === 'closet') { clampCloset(room, p); return; }
+    const { w, d } = room.size, pl = p.place, { hx, hy } = halfSize(p);
+    pl.x = hx * 2 > w ? w / 2 : Math.max(hx, Math.min(w - hx, pl.x));
+    pl.y = hy * 2 > d ? d / 2 : Math.max(hy, Math.min(d - hy, pl.y));
+  }
+
   function stretchPiece(room, p, x, y) {
     if (p.kind === 'closet') { stretchCloset(room, p, x, y); return; }
     const [ax, ay] = WALL_AXIS[(p.place.rot || 0) % 4];
@@ -169,11 +215,17 @@ const RoomMap = (() => {
 
   // ---------- Drawing ----------
 
-  // A round yellow handle with arrows, dragged to make something wider.
-  function stretchHandle(x, y, id) {
-    return `<g class="map-handle" data-map="stretch" data-id="${id}" transform="translate(${x} ${y})">` +
-      `<circle r="${S * 1.15}" fill="#ffd54a" ${line(3)}/>` +
-      `<path d="M-11 0 H11 M-5 -6 L-11 0 L-5 6 M5 -6 L11 0 L5 6" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  // A round yellow handle with arrows. dir: 'w' (side to side), 'd' (front to back), 'c' (corner).
+  // attrs says what it stretches.
+  function grip(x, y, attrs, dir = 'w', big = false) {
+    const turn = { w: 0, d: 90, c: 45 }[dir];
+    return `<g class="map-handle" ${attrs} transform="translate(${x} ${y})">` +
+      `<circle r="${S * (big ? 1.4 : 1.1)}" fill="${dir === 'c' ? '#ffb703' : '#ffd54a'}" ${line(3)}/>` +
+      `<path d="M-11 0 H11 M-5 -6 L-11 0 L-5 6 M5 -6 L11 0 L5 6" transform="rotate(${turn})" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  }
+
+  function stretchHandle(x, y, id, h = 'w') {
+    return grip(x, y, `data-map="stretch" data-id="${id}" data-h="${h}"`, h);
   }
 
   function bulbMark(x, y) {
@@ -234,12 +286,19 @@ const RoomMap = (() => {
     defaults(room);
     const { w, d } = room.size;
     const r = room.view;
-    const deepest = pieces.filter(p => p.place && p.kind === 'closet').reduce((a, p) => Math.max(a, Furniture.footprint(p).d + T + 1), 0);
+    const deepest = pieces.filter(p => p.place && p.kind === 'closet').reduce((a, p) => Math.max(a, Furniture.footprint(p).d + T + 2.4), 0);
     const m = Math.max(M, deepest);
     const VW = ((r % 2 ? d : w) + 2 * m) * S;
     const VH = ((r % 2 ? w : d) + 2 * m) * S;
     const Wp = w * S, Dp = d * S, Tp = T * S;
-    let o = `<g id="room-g" transform="translate(${VW / 2} ${VH / 2}) rotate(${r * 90}) translate(${-Wp / 2} ${-Dp / 2})">`;
+    // Where the room's top-left corner sits in the picture
+    const th = r * Math.PI / 2;
+    const ox = VW / 2 + (-Wp / 2) * Math.cos(th) - (-Dp / 2) * Math.sin(th);
+    const oy = VH / 2 + (-Wp / 2) * Math.sin(th) + (-Dp / 2) * Math.cos(th);
+    const fr = state.frame;
+    let o = fr
+      ? `<g id="room-g" transform="translate(${fr.ox} ${fr.oy}) rotate(${r * 90})">`
+      : `<g id="room-g" transform="translate(${ox} ${oy}) rotate(${r * 90})">`;
     // Floor
     o += `<rect x="0" y="0" width="${Wp}" height="${Dp}" fill="#f3dfbf"/>`;
     for (let i = 1; i < d; i += 1.6) o += `<path d="M0 ${i * S} L${Wp} ${i * S}" stroke="#e8cfa6" stroke-width="2"/>`;
@@ -268,21 +327,22 @@ const RoomMap = (() => {
       o += `<g transform="translate(${f.x * S} ${f.y * S}) rotate(${f.a})">${stretchHandle(itemW(pickedItem) * S / 2 + 6, S * 1.2, pickedItem.id)}</g>`;
     } else if (pickedPiece && pickedPiece.kind === 'closet') {
       const fr = wallFrame(room, pickedPiece.place.wall, pickedPiece.place.pos);
-      const f = Furniture.footprint(pickedPiece);
-      o += `<g transform="translate(${fr.x * S} ${fr.y * S}) rotate(${fr.a})">${stretchHandle(f.w * S / 2 + 8, -T * S - f.d * S / 2, pickedPiece.id)}</g>`;
+      const f = Furniture.footprint(pickedPiece), W = f.w * S, D = f.d * S, id = pickedPiece.id;
+      o += `<g transform="translate(${fr.x * S} ${fr.y * S}) rotate(${fr.a})">` +
+        stretchHandle(W / 2 + 10, -T * S - D / 2, id, 'w') + stretchHandle(0, -T * S - D - 10, id, 'd') + stretchHandle(W / 2 + 10, -T * S - D - 10, id, 'c') + '</g>';
     } else if (pickedPiece && Furniture.canStretch(pickedPiece)) {
-      const W = Furniture.footprint(pickedPiece).w * S;
+      const f = Furniture.footprint(pickedPiece), W = f.w * S, D = f.d * S, id = pickedPiece.id;
       const { x, y, rot } = pickedPiece.place;
-      o += `<g transform="translate(${x * S} ${y * S}) rotate(${(rot || 0) * 90})">${stretchHandle(W / 2 + 6, 0, pickedPiece.id)}</g>`;
+      const deep = Furniture.canDeepen(pickedPiece);
+      o += `<g transform="translate(${x * S} ${y * S}) rotate(${(rot || 0) * 90})">` +
+        stretchHandle(W / 2 + 10, 0, id, 'w') +
+        (deep ? stretchHandle(0, D / 2 + 10, id, 'd') + stretchHandle(W / 2 + 10, D / 2 + 10, id, 'c') : '') + '</g>';
     }
     // Handles to stretch the room (step 1)
     if (state.step === 1) {
-      const handle = (cx, cy, dim, arrow) =>
-        `<g class="map-handle" data-map="handle" data-dim="${dim}" transform="translate(${cx} ${cy})">` +
-        `<circle r="${S * 1.5}" fill="#ffd54a" ${line(3)}/>` +
-        `<path d="${arrow}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-      o += handle(Wp + Tp / 2, Dp / 2, 'w', 'M-14 0 H14 M-7 -7 L-14 0 L-7 7 M7 -7 L14 0 L7 7');
-      o += handle(Wp / 2, Dp + Tp / 2, 'd', 'M0 -14 V14 M-7 -7 L0 -14 L7 -7 M-7 7 L0 14 L7 7');
+      o += grip(Wp + Tp / 2, Dp / 2, 'data-map="handle" data-dim="w"', 'w', true);
+      o += grip(Wp / 2, Dp + Tp / 2, 'data-map="handle" data-dim="d"', 'd', true);
+      o += grip(Wp + Tp / 2, Dp + Tp / 2, 'data-map="handle" data-dim="c"', 'c', true);
     }
     o += '</g>';
     // Placing furniture (step 3): trim the empty edge on sides with no closet behind the wall.
@@ -291,7 +351,7 @@ const RoomMap = (() => {
       const side = [1.2, 1.2, 1.2, 1.2];   // top, right, bottom, left on screen
       pieces.filter(p => p.place && p.kind === 'closet').forEach(p => {
         const k = ((p.place.wall || 0) + r) % 4;
-        side[k] = Math.max(side[k], Furniture.footprint(p).d + T + 1);
+        side[k] = Math.max(side[k], Furniture.footprint(p).d + T + 2.4);
       });
       // Keep anything that pokes past a wall in view.
       pieces.filter(p => p.place && p.kind !== 'closet' && p.place.x != null).forEach(p => {
@@ -303,7 +363,8 @@ const RoomMap = (() => {
       const cut = side.map(x => (m - x) * S);
       vb = `${cut[3]} ${cut[0]} ${VW - cut[1] - cut[3]} ${VH - cut[0] - cut[2]}`;
     }
-    return `<svg id="map-svg" class="map-svg" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${o}</svg>`;
+    if (fr) vb = fr.vb;
+    return `<svg id="map-svg" class="map-svg" viewBox="${vb}" data-ox="${ox}" data-oy="${oy}" ${fr ? 'style="overflow:visible"' : ''} xmlns="http://www.w3.org/2000/svg">${o}</svg>`;
   }
 
   // A small picture for the tray: the door, a window or the light switch.
@@ -323,5 +384,5 @@ const RoomMap = (() => {
       `<g transform="translate(46 22)"><path d="M0 -10 C-8 -10 -11 -3 -8 2 C-6 5 -5 7 -5 10 L5 10 C5 7 6 5 8 2 C11 -3 8 -10 0 -10Z" fill="#ffd54a" ${line(2)}/><rect x="-4" y="10" width="8" height="5" rx="2" fill="#c9cfd8" ${line(1.6)}/></g></svg>`;
   }
 
-  return { S, defaults, render, settle, settleWallItem, resize, halfSize, itemIcon, ITEM_W, itemW, wallLength, MIN, MAX, stretchItem, stretchPiece, placeCloset };
+  return { resizeStart, resizePiece, clampInside, S, defaults, render, settle, settleWallItem, resize, halfSize, itemIcon, ITEM_W, itemW, wallLength, MIN, MAX, stretchItem, stretchPiece, placeCloset };
 })();

@@ -316,6 +316,7 @@ Each stage gives something usable before moving on.
    - **📍 Where does it go? (decided, built):** one tap from Today. A words list that starts from the thing, in the clothes / play / everyday / other groups: each kind picked for a space and each named thing, with every spot in words ("Dresser (Blue) · 2nd drawer from the top · Ava"). Tapping a spot shows it glowing on the furniture and the piece on the map.
    - **Tidy up Pictures / Words tabs ✅ built:** "What's on the floor?" has 🖼️ Pictures and 🔤 Words tabs. Words shows a checklist with a small picture beside each word, for kids who read. 🧽 Jobs has the same tabs, and the choice carries between the two pages.
    - **Polish pass ✅ (after a full walk-through on phone and tablet):** anyone who owns even one drawer or cubby shares the room's jobs; the ✔️ in Tidy up no longer covers the furniture on phones; a new thing starts with "what is it?"; pattern buttons show a big round patch so flowers, hearts and stars are easy to tell apart; what-goes-here pictures are bigger (the closet floor especially); the map trims empty edges while placing furniture so it's bigger on phones.
+   - **Resizing rebuilt:** the map holds still while you drag (it refits when you let go), so the edge stays under your finger and shrinking works as well as growing. The room, every piece and closets each have three yellow handles: side (↔), front (↕) and corner (both at once, orange). A piece's back corner stays put, so it stays against its wall while it grows or shrinks; beds can be made any width and length.
 
 ---
 
