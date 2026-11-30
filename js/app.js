@@ -7,7 +7,7 @@
   let parentUnlocked = false;
 
   // Shown small on the home screen, so it's easy to tell which copy of the app is open.
-  const APP_VERSION = 23;
+  const APP_VERSION = 24;
 
   // The person using the app right now (picked on "Who are you?").
   let currentId = null;
@@ -652,6 +652,29 @@
           <button type="button" class="save-btn" data-act="piece-save"><span aria-hidden="true">✔️</span> Save</button>
         </div>
       </main>`;
+    holdScale(id);
+  }
+
+  // The front view keeps one scale while you're on a piece's page, so a piece made wider
+  // really looks wider (not shorter). It starts with room to grow, and only shrinks to fit
+  // once the piece no longer fits the box.
+  let pieceScale = null;
+
+  function holdScale(id) {
+    const svg = $app.querySelector('.piece-stage svg');
+    if (!svg || !svg.viewBox || !svg.viewBox.baseVal) return;
+    const { width: W, height: H } = svg.viewBox.baseVal;
+    const stage = svg.parentElement, cs = getComputedStyle(stage);
+    const cw = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const mh = Math.min(window.innerHeight * 0.56, 460);
+    if (!W || !H || cw <= 0) return;
+    const fit = Math.min(cw / W, mh / H);
+    if (!pieceScale || pieceScale.id !== id) pieceScale = { id, s: fit * 0.78 };
+    if (W * pieceScale.s > cw + 0.5 || H * pieceScale.s > mh + 0.5) pieceScale.s = fit;
+    svg.style.width = `${W * pieceScale.s}px`;
+    svg.style.height = `${H * pieceScale.s}px`;
+    svg.style.maxWidth = 'none';
+    svg.style.maxHeight = 'none';
   }
 
   const stepBtn = (act, icon, label, extra = '') =>
@@ -3373,6 +3396,8 @@
     const hash = location.hash || '#/';
     // Parent mode turns off whenever you leave the page.
     if (hash !== lastHash) parentUnlocked = false;
+    // Leaving a piece's page lets its front view fit fresh next time.
+    if (pieceScale && !hash.startsWith(`#/rooms/my-room/piece/${pieceScale.id}`)) pieceScale = null;
     if (hash !== '#/backup') backupUnlocked = false;
     if (hash !== lastHash && !hash.startsWith('#/rooms/my-room')) mapStep = null;
     if (hash !== lastHash) mapSelected = null;
