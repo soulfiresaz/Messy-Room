@@ -336,7 +336,7 @@ Each stage gives something usable before moving on.
 
 - **How many (decided):** more than one. Each bathroom has its own name, like "Kids' bathroom" and "Mom's bathroom."
 - **Pieces (decided):**
-  - Fixtures: toilet, sink on a cabinet (doors and drawers) or a pedestal sink, bathtub, shower, bathtub with a shower
+  - Fixtures: toilet, sink on a cabinet or a pedestal sink (sink cabinets come both ways: one cupboard with 2 drawers on the right, or 2 drawers on the left with the cupboard on the right; the parts can still be changed), bathtub, shower, bathtub with a shower
   - Storage: mirror cabinet, over-the-toilet shelf, wall shelves, drawer containers (from My Room)
   - Hanging: towel bar, towel ring, hooks, shower caddy
   - On the floor: hamper, trash can, bath mat, toilet paper stand
