@@ -329,3 +329,9 @@ Each stage gives something usable before moving on.
 - Works without internet once loaded
 - Everything is stored on the device, including photos
 - Export and import use a single file
+
+---
+
+## Bathrooms (next, being planned)
+
+- **How many (decided):** more than one. Each bathroom has its own name, like "Kids' bathroom" and "Mom's bathroom."
