@@ -340,3 +340,5 @@ Each stage gives something usable before moving on.
   - Storage: mirror cabinet, over-the-toilet shelf, wall shelves, drawer containers (from My Room)
   - Hanging: towel bar, towel ring, hooks, shower caddy
   - On the floor: hamper, trash can, bath mat, toilet paper stand
+  - Also (from her bathroom): small baskets that hang on the wall (for washcloths), a shower with doors that have a towel bar, bathroom rugs (more than one)
+- **Jobs (decided):** suggested from the pieces, like My Room: scrub the toilet, wipe the sink and counter, wipe the mirror, scrub the tub or shower, hang up the towels (towel bars, rings, hooks, shower door), put out a new toilet paper roll, empty the trash, dirty clothes to the laundry, shake or wash the rugs, sweep or mop the floor, disinfect the light switch and doorknob. Parents turn them on or off, choose how often and who.
