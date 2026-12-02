@@ -332,7 +332,7 @@ Each stage gives something usable before moving on.
 
 ---
 
-## Bathrooms (next, being planned)
+## Bathrooms ✅ built
 
 - **How many (decided):** more than one. Each bathroom has its own name, like "Kids' bathroom" and "Mom's bathroom."
 - **Pieces (decided):**
@@ -345,3 +345,4 @@ Each stage gives something usable before moving on.
 - **Bathroom things (decided):** a new 🛁 Bathroom group: towels, washcloths, toothbrush, toothpaste, hairbrush and comb, soap, shampoo, toilet paper, bath toys, hair dryer, cotton swabs (Q-tips). Also: hair curlers, curling iron, nail polish, nail polish remover, rubbing alcohol, wet wipes, hydrogen peroxide. Make-up, lotion, creams, medicine and hair things already exist and work in bathrooms too.
 - **Pictures (decided, drawn):** the bathroom pieces and every new thing are drawn so colors and patterns can be changed. Make-up gets its own pictures (lipstick, eyeshadow, make-up brush, nail polish) and so do hair pretties (bows, clips, headbands, hair ties), plus hairbrush, hair dryer, curlers and curling iron.
 - **Cleaning with more than one room (decided):** 🧺 Tidy up and 🧽 Jobs start by picking the room (a circle for each room). 📋 Today and 📍 Where does it go? show all rooms together.
+- **Built:** Rooms has a ➕ Bathroom circle; each bathroom gets its own name (✏️ to rename, 🗑️ to remove, PIN if it has furniture) and its own map in the same three steps. The ➕ catalog in a bathroom shows Toilets and sinks, Tubs and showers, Bathroom storage, and Towels and rugs, plus drawer containers, wall shelves, hampers, baskets, trash cans and hooks. Every spot can be tapped for whose and what goes there (the tank top, the sink counter, cabinet drawers, the tub's edge, the shower door's towel bar, shelves, the caddy, the wall basket, the toilet paper stand, towel bars and rings). New 🛁 Bathroom and 💄 Make-up and hair groups of things, all recolorable. Bathroom jobs come from the pieces (scrub the toilet, wipe the sink and counter, wipe the mirror, scrub the tub or shower, hang up the towels, a new toilet paper roll, shake or wash the rugs, sweep or mop, trash, laundry, switch and doorknob). Tidy up and Jobs ask which room first; Today and Where does it go? show every room; a thing's home can be in any room, and tidying sends things that live in another room there ("Take to My Room").

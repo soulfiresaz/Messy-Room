@@ -31,8 +31,19 @@ const Items = (() => {
     { key: 'everyday', icon: '🎒', label: 'Everyday', items: [
       ['papers', '📄', 'School papers'], ['backpacks', '🎒', 'Backpacks'], ['aprons', 'd:apron', 'Aprons'], ['keys', '🔑', 'Keys'],
       ['purse', '👜', 'Purse'], ['phone', '📱', 'Phone'], ['tablet', 'd:tablet', 'Tablet'], ['charger', '🔌', 'Charger'],
-      ['medicine', '💊', 'Medicine'], ['lotion', '🧴', 'Lotion'], ['creams', '🫙', 'Creams'], ['makeup', '💄', 'Make-up'],
-      ['hair', '🎀', 'Hair things'], ['candle', '🕯️', 'Candle'],
+      ['medicine', '💊', 'Medicine'], ['candle', '🕯️', 'Candle'],
+    ] },
+    { key: 'bathroom', icon: '🛁', label: 'Bathroom', items: [
+      ['towels', '🧺', 'Towels'], ['washcloths', '🧽', 'Washcloths'], ['toothbrush', '🪥', 'Toothbrush'], ['toothpaste', '🪥', 'Toothpaste'],
+      ['soap', '🧼', 'Soap'], ['shampoo', '🧴', 'Shampoo'], ['toiletpaper', '🧻', 'Toilet paper'], ['bathtoys', '🦆', 'Bath toys'],
+      ['swabs', '🦯', 'Cotton swabs'], ['wetwipes', '🧻', 'Wet wipes'], ['alcohol', '🧴', 'Rubbing alcohol'], ['peroxide', '🧴', 'Hydrogen peroxide'],
+    ] },
+    { key: 'beauty', icon: '💄', label: 'Make-up and hair', items: [
+      ['lipstick', '💄', 'Lipstick'], ['eyeshadow', '🎨', 'Eyeshadow'], ['makeupbrush', '🖌️', 'Make-up brushes'], ['nailpolish', '💅', 'Nail polish'],
+      ['nailremover', '💅', 'Nail polish remover'], ['makeup', '💄', 'Other make-up'], ['lotion', '🧴', 'Lotion'], ['creams', '🫙', 'Creams'],
+      ['hairbrush', '🪮', 'Hairbrush and comb'], ['hairdryer', '💨', 'Hair dryer'], ['curlers', '🌀', 'Hair curlers'], ['curlingiron', '🔥', 'Curling iron'],
+      ['bows', '🎀', 'Bows'], ['clips', '📎', 'Hair clips'], ['headbands', '👑', 'Headbands'], ['hairties', '⭕', 'Hair ties'],
+      ['hair', '🎀', 'Other hair things'],
     ] },
     { key: 'other', icon: '🛏️', label: 'Other', items: [
       ['blankets', 'd:blanket', 'Blankets'], ['mix', '❓', 'A mix of things'],
