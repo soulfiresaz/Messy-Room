@@ -185,6 +185,23 @@ const Furniture = (() => {
     { key: 'hookOverdoor', group: 'door', where: 'door', make: () => hooks('overdoor', 3, '#c9cfd8') },
     { key: 'chair', group: 'seats', make: () => base('seat', 'seat', '#8fd3ff', 2.2, 3.6, 1.4, { seat: 'chair' }) },
     { key: 'beanbag', group: 'seats', make: () => base('seat', 'seat', '#b9a2ff', 3, 2.4, 2.4, { seat: 'beanbag' }) },
+    // Bathroom
+    { key: 'toilet', group: 'bathfix', make: () => bath('toilet') },
+    { key: 'vanityL', group: 'bathfix', make: () => base('vanity', 'vanity', '#f3dfbf', 4.2, 2.8, 1.6, { cols: [col([cell('cupboard', 1, { hinge: 'l', shelves: 0 })]), col(drawers(2))] }) },
+    { key: 'vanityR', group: 'bathfix', make: () => base('vanity', 'vanity', '#8fd3ff', 4.2, 2.8, 1.6, { cols: [col(drawers(2)), col([cell('cupboard', 1, { hinge: 'r', shelves: 0 })])] }) },
+    { key: 'pedestal', group: 'bathfix', make: () => bath('pedestal') },
+    { key: 'tub', group: 'bathtubs', make: () => bath('tub') },
+    { key: 'tubshower', group: 'bathtubs', make: () => bath('tubshower') },
+    { key: 'shower', group: 'bathtubs', make: () => bath('shower') },
+    { key: 'mirrorcab', group: 'bathstore', make: () => base('mirrorcab', 'mirror', '#ffffff', 2, 2.6, 0.6, { cols: [col([cell('cupboard', 1, { hinge: 'r', shelves: 2 })])] }) },
+    { key: 'overtoilet', group: 'bathstore', make: () => bath('overtoilet') },
+    { key: 'caddy', group: 'bathstore', make: () => bath('caddy') },
+    { key: 'wallBasket', group: 'bathstore', make: () => container('wallBasket', '#d9a066') },
+    { key: 'tpStand', group: 'bathstore', make: () => container('tpStand', '#c9cfd8') },
+    { key: 'towelbar', group: 'towels', make: () => bath('towelbar') },
+    { key: 'towelring', group: 'towels', make: () => bath('towelring') },
+    { key: 'rug', group: 'towels', make: () => bath('rug') },
+    { key: 'rugRound', group: 'towels', make: () => bath('rugRound') },
     { key: 'floorchair', group: 'seats', make: () => base('seat', 'seat', '#ff9fb8', 2.8, 2.4, 2, { seat: 'floorchair' }) },
   ];
 
@@ -193,19 +210,47 @@ const Furniture = (() => {
     return base('container', 'container', color, w, h, 2, { sub, spot: { id: uid() } });
   }
 
+  // Bathroom fixtures and small pieces: [front width, front height, depth on the map, color, spaces]
+  const BATH = {
+    toilet: [2.2, 3, 2.6, '#ffffff', ['top']],
+    pedestal: [2, 3.2, 1.6, '#ffffff', ['edge']],
+    tub: [5, 1.8, 2.6, '#ffffff', ['edge']],
+    tubshower: [5, 6, 2.6, '#8fd3ff', ['edge']],
+    shower: [3.2, 6.4, 3.2, '#ffb3d1', ['bar', 'floor']],
+    overtoilet: [2.6, 5.4, 0.9, '#f3dfbf', ['shelf', 'shelf', 'shelf']],
+    caddy: [1.4, 2.4, 0.5, '#9aa7b8', ['shelf', 'shelf']],
+    towelbar: [2.4, 1.6, 0.3, '#8fd3ff', ['bar']],
+    towelring: [1.2, 1.6, 0.3, '#ffb3d1', ['ring']],
+    rug: [3.2, 2, 2, '#b9a2ff', []],
+    rugRound: [2.6, 1.8, 1.8, '#7fd8c0', []],
+  };
+
+  function bath(sub) {
+    const [w, h, d, color, parts] = BATH[sub];
+    return base('bath', 'bath', color, w, h, d, { sub, spots: parts.map(part => ({ id: uid(), part })) });
+  }
+
+  // Pieces that always hang on a wall.
+  const onWall = p => ['wallshelf', 'hooks', 'wallsorter', 'mirrorcab'].includes(p.kind) ||
+    (p.kind === 'bath' && (p.sub === 'towelbar' || p.sub === 'towelring')) || (p.kind === 'container' && p.sub === 'wallBasket');
+
   function hooks(sub, count, color) {
     return sizeHooks(base('hooks', 'hooks', color, 1, 1.6, 0.6, { sub, count }));
   }
 
   const GROUPS = [
-    { key: 'beds', icon: '🛏️', label: 'Beds' },
-    { key: 'dressers', icon: '🗄️', label: 'Dressers' },
-    { key: 'tables', icon: '🪑', label: 'Side tables' },
+    { key: 'bathfix', icon: '🚽', label: 'Toilets and sinks', room: 'bath' },
+    { key: 'bathtubs', icon: '🛁', label: 'Tubs and showers', room: 'bath' },
+    { key: 'bathstore', icon: '🪞', label: 'Bathroom storage', room: 'bath' },
+    { key: 'towels', icon: '🧺', label: 'Towels and rugs', room: 'bath' },
+    { key: 'beds', icon: '🛏️', label: 'Beds', room: 'bed' },
+    { key: 'dressers', icon: '🗄️', label: 'Dressers', room: 'bed' },
+    { key: 'tables', icon: '🪑', label: 'Side tables', room: 'bed' },
     { key: 'containers', icon: '📦', label: 'Drawer containers' },
-    { key: 'cubbies', icon: '🔲', label: 'Cubbies' },
+    { key: 'cubbies', icon: '🔲', label: 'Cubbies', room: 'bed' },
     { key: 'shelves', icon: '📚', label: 'Shelves' },
     { key: 'closet', icon: '👕', label: 'Closets' },
-    { key: 'seats', icon: '💺', label: 'Seats' },
+    { key: 'seats', icon: '💺', label: 'Seats', room: 'bed' },
     { key: 'baskets', icon: '🧺', label: 'Hampers, baskets and boxes' },
     { key: 'trash', icon: '🗑️', label: 'Trash cans' },
     { key: 'hooks', icon: '🪝', label: 'Hooks and wall pieces' },
@@ -230,6 +275,7 @@ const Furniture = (() => {
       return [...p.cols.flatMap(c => c.cells.flatMap(x => (x.spots && x.spots.length) ? x.spots : [x])), ...(p.top ? [p.top] : [])];
     }
     if (p.kind === 'wallshelf' || p.kind === 'container') return [p.spot];
+    if (p.kind === 'bath') return p.spots || [];
     if (p.kind === 'pockets') return p.pockets;
     if (p.kind === 'hooks') return p.hooks;
     if (p.kind === 'wallsorter') return [...p.slots, ...p.keys];
@@ -254,6 +300,11 @@ const Furniture = (() => {
 
   function baseBox(p) {
     if (p.kind === 'closet') return closetBox(p);
+    if (p.kind === 'bath') {
+      const top = ['toilet', 'tub'].includes(p.sub) ? 36 : 8;
+      return { W: p.w * U + 16, H: p.h * U + top + 8, ox: 8, oy: top };
+    }
+    if (p.kind === 'vanity') return { W: p.w * U + 24, H: p.h * U + 70, ox: 12, oy: 50 };
     const w = p.w * U, h = p.h * U;
     if (p.style === 'wood') return { W: w + 24, H: h + 40, ox: 12, oy: 18 };
     if (p.style === 'plastic') return { W: w + 8, H: h + (p.wheels === false ? 20 : 36), ox: 4, oy: 16 };
@@ -341,6 +392,11 @@ const Furniture = (() => {
       if (k.insert === 'bin') o += binArt(b.x, b.y, b.w, b.h, k.binColor || BIN_COLORS[0]);
       if (k.insert === 'sorter') o += sorterArt(b.x, b.y, b.w, b.h, k.count);
       if (k.insert === 'drawers') o += drawerBoxArt(b.x, b.y, b.w, b.h, k.count, k.binColor);
+    } else if (k.type === 'cupboard' && p.style === 'mirror') {
+      // A mirror on the door
+      o += rect(b.x, b.y, b.w, b.h, '#cfeeff', 6, 2.5);
+      o += `<path d="M${b.x + 12} ${b.y + 16} L${b.x + 26} ${b.y + 38} M${b.x + 12} ${b.y + 32} L${b.x + 20} ${b.y + 44}" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
+      o += knob(k.hinge === 'r' ? b.x + 12 : b.x + b.w - 12, b.y + b.h / 2, c);
     } else if (k.type === 'cupboard') {
       o += rect(b.x, b.y, b.w, b.h, front, 6);
       const kx = k.hinge === 'r' ? b.x + 13 : b.x + b.w - 13;
@@ -364,6 +420,12 @@ const Furniture = (() => {
       o += rect(ox + 8, oy + h - 2, 10, 16, legC, 3) + rect(ox + w - 18, oy + h - 2, 10, 16, legC, 3);
       o += rect(ox, oy, w, h, c, 8);
       o += rect(ox - 6, oy - 12, w + 12, 15, shade(c, 0.28), 6);
+    } else if (p.kind === 'vanity') {
+      const legC = shade(c, -0.3);
+      o += rect(ox + 8, oy + h - 2, 10, 14, legC, 3) + rect(ox + w - 18, oy + h - 2, 10, 14, legC, 3);
+      o += rect(ox, oy, w, h, c, 8);
+    } else if (p.style === 'mirror') {
+      o += rect(ox, oy, w, h, c, 8);
     } else if (p.style === 'plastic') {
       if (p.wheels !== false) o += `<circle cx="${ox + 14}" cy="${oy + h + 8}" r="7" fill="#9aa7b8" ${line(2)}/><circle cx="${ox + w - 14}" cy="${oy + h + 8}" r="7" fill="#9aa7b8" ${line(2)}/>`;
       o += rect(ox, oy, w, h, '#eef1f5', 8);
@@ -374,6 +436,7 @@ const Furniture = (() => {
     if (state.interactive && p.top) {
       o = `<g class="fpart" data-act="part" data-id="${p.top.id}" role="button" aria-label="The top"><rect x="${ox - 6}" y="${oy - 16}" width="${w + 12}" height="20" fill="transparent"/></g>` + o;
     }
+    if (p.kind === 'vanity') o += `<g pointer-events="none">${BathArt.vanityTop('#ffffff', ox, oy, w)}</g>`;
     if (p.top) {
       o += mk(state, [p.top.id], ox, oy - 34, w, 30);
     }
@@ -619,6 +682,7 @@ const Furniture = (() => {
   }
 
   const CONTAINER_SIZE = {
+    wallBasket: [1.4, 1.4, 1.2, 0.6], tpStand: [1, 2.4, 1, 1],
     hamperRound: [2.8, 3.6, 2.8, 2.8], hamperRect: [3.2, 3.6, 3.2, 2.2], basket: [3, 2, 2.6, 1.8], bag: [2.4, 2.8, 2.2, 1.2], box: [3, 2, 2.6, 2],
     trashKitchen: [3.2, 5.4, 3, 2.2], trashRect: [2.6, 2.8, 2.2, 1.5], trashRound: [2.8, 3.6, 2.6, 2.6], recycle: [3, 4.4, 2.8, 2.2],
   };
@@ -700,6 +764,43 @@ const Furniture = (() => {
     return o;
   }
 
+  // Bathroom fixtures: the drawing, and the spots you can tap (the tank top, the tub's edge...).
+  function bathRegions(p, x, y, w, h) {
+    const sp = p.spots || [];
+    if (p.sub === 'toilet' || p.sub === 'tub') return [[x, y - 34, w, 34]];
+    if (p.sub === 'pedestal') return [[x, y, w, h * 0.2]];
+    if (p.sub === 'tubshower') { const ty = y + h - Math.min(h * 0.38, 2.2 * 36); return [[x + w * 0.16, ty - 34, w * 0.44, 34]]; }
+    if (p.sub === 'shower') { const fy = y + 40, fh = h - 54, by = fy + fh * 0.42; return [[x + w * 0.12, by - 12, w * 0.76, fh * 0.36], [x, y + h - 46, w, 46]]; }
+    if (p.sub === 'overtoilet') { const gap = h * 0.55 / sp.length; return sp.map((s, i) => [x + 12, y + i * gap + 6, w - 24, gap - 12]); }
+    if (p.sub === 'caddy') { const sh = (h - 30) / sp.length; return sp.map((s, i) => [x, y + 30 + i * sh + 6, w, sh - 10]); }
+    return sp.map(() => [x, y, w, h]);
+  }
+
+  function bathPieceArt(p, state) {
+    const { ox, oy } = baseBox(p);
+    const w = p.w * U, h = p.h * U, c = p.color;
+    const B = BathArt;
+    let art = '';
+    if (p.sub === 'toilet') art = B.toilet(c, ox, oy, w, h);
+    else if (p.sub === 'pedestal') art = B.pedestalSink(c, ox, oy, w, h);
+    else if (p.sub === 'tub') art = B.bathtub(c, ox, oy, w, h, false);
+    else if (p.sub === 'tubshower') art = B.bathtub(c, ox, oy, w, h, true);
+    else if (p.sub === 'shower') art = B.shower(c, ox, oy, w, h);
+    else if (p.sub === 'overtoilet') art = B.overToilet(c, ox, oy, w, h, (p.spots || []).length || 3);
+    else if (p.sub === 'caddy') art = B.caddy(c, ox, oy, w, h, (p.spots || []).length || 2);
+    else if (p.sub === 'towelbar') art = B.towelBar('#c9cfd8', ox, oy, w, h, c);
+    else if (p.sub === 'towelring') art = B.towelRing('#c9cfd8', ox, oy, w, h, c);
+    else if (p.sub === 'rug') art = B.rug(c, ox, oy, w, h);
+    else if (p.sub === 'rugRound') art = B.rug(c, ox, oy, w, h, true);
+    let o = art;
+    bathRegions(p, ox, oy, w, h).forEach(([rx, ry, rw, rh], i) => {
+      const s = p.spots[i];
+      if (!s) return;
+      o += tap(state, s.id, `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" fill="transparent"/>`, mk(state, [s.id], rx, ry, rw, rh));
+    });
+    return o;
+  }
+
   function wallsorterArt(p, state) {
     const { ox, oy } = frontBox(p);
     const w = p.w * U, h = p.h * U;
@@ -752,6 +853,10 @@ const Furniture = (() => {
       o += `<path d="M${x} ${y + h * 0.07} L${x + w * 0.09} ${y + h * 0.95} Q${x + w / 2} ${y + h * 1.03} ${x + w * 0.91} ${y + h * 0.95} L${x + w} ${y + h * 0.07} Z" fill="${c}" ${line()}/>`;
       o += `<ellipse cx="${x + w / 2}" cy="${y + h * 0.07}" rx="${w / 2}" ry="${h * 0.075}" fill="${shade(c, -0.3)}" ${line()}/>`;
       o += `<path d="M${x + w * 0.11} ${y + h * 0.27} Q${x + w / 2} ${y + h * 0.35} ${x + w * 0.89} ${y + h * 0.27}" fill="none" stroke="${shade(c, 0.3)}" stroke-width="5"/>`;
+    } else if (p.sub === 'wallBasket') {
+      o += BathArt.wallBasket(c, x, y, w, h);
+    } else if (p.sub === 'tpStand') {
+      o += BathArt.tpStand(c, x, y, w, h);
     } else if (p.sub === 'recycle') {
       o += rect(x + 2, y + h * 0.11, w - 4, h * 0.89, c, 10) + rect(x - 2, y, w + 4, h * 0.14, shade(c, -0.15), 8);
       o += rect(x + w * 0.3, y + h * 0.035, w * 0.4, h * 0.05, shade(c, -0.4), 4, 2);
@@ -921,6 +1026,7 @@ const Furniture = (() => {
     else if (p.kind === 'pockets') art = pocketsArt(p, state);
     else if (p.kind === 'hooks') art = hooksArt(p, state);
     else if (p.kind === 'wallsorter') art = wallsorterArt(p, state);
+    else if (p.kind === 'bath') art = bathPieceArt(p, state);
     else if (p.kind === 'container') {
       const { ox, oy } = frontBox(p);
       art = tap(state, p.spot.id, `<rect x="${ox}" y="${oy}" width="${p.w * U}" height="${p.h * U}" fill="transparent"/>`, containerArt(p, ox, oy, p.w * U, p.h * U) + mk(state, [p.spot.id], ox, oy + p.h * U * 0.2, p.w * U, p.h * U * 0.8));
@@ -962,6 +1068,12 @@ const Furniture = (() => {
     }
     if (p.kind === 'container') {
       return svg(360, 280, containerArt(p, 60, p.sub === 'basket' ? 90 : 40, 240, p.sub === 'basket' ? 170 : 230) + dashed(110, p.sub === 'basket' ? 150 : 110, 140, 90), 'inside-svg');
+    }
+    if (p.kind === 'bath') {
+      const { W, H } = baseBox(p);
+      const k = Math.min(150 / W, 200 / H);
+      return svg(360, 240, `<g transform="translate(${340 - W * k} ${(240 - H * k) / 2}) scale(${k})">${bathPieceArt(p, {})}</g>` +
+        `<rect x="20" y="30" width="${300 - W * k - 10}" height="180" rx="14" fill="${empty}" stroke="#d8c8b4" stroke-width="3" stroke-dasharray="10 8"/>`, 'inside-svg');
     }
     if (p.kind === 'wallshelf') {
       return svg(360, 200, rect(20, 140, 320, 18, c, 6) +
@@ -1046,7 +1158,7 @@ const Furniture = (() => {
   // Furniture is 3-D: a tall skinny dresser has a narrow top, but it's still a full drawer deep.
   // Sizes are in the same units as the front view (about 7 inches each), so pieces match each other.
 
-  const DEPTH = { dresser: 2.6, table: 2.3, tower: 2.1, cubby: 2.3, bookshelf: 1.7, wallshelf: 1.2, closet: 3.6, wire: 2, hooks: 0.6, wallsorter: 0.6, pockets: 0.4 };
+  const DEPTH = { vanity: 2, mirrorcab: 0.6, dresser: 2.6, table: 2.3, tower: 2.1, cubby: 2.3, bookshelf: 1.7, wallshelf: 1.2, closet: 3.6, wire: 2, hooks: 0.6, wallsorter: 0.6, pockets: 0.4 };
   const BED_SIZE = { twin: [5.6, 10.8], bunk: [5.8, 11.2], loft: [5.8, 11.2], queen: [8.6, 11.6], king: [11, 11.6] };
   const SEAT_FRONT_W = { chair: 2.2, beanbag: 3, floorchair: 2.8, recliner: 4.8 };
   const SEAT_SIZE = { chair: [2.6, 2.8], beanbag: [4.2, 4.2], floorchair: [3, 3.6], recliner: [3.8, 5.6] };
@@ -1066,13 +1178,14 @@ const Furniture = (() => {
       return { w: w * f, d: p.depth || d * f };
     }
     if (p.kind === 'closet') return { w: fixCloset(p).sections.reduce((a, x) => a + x.w, 0), d: p.depth || DEPTH.closet };
+    if (p.kind === 'bath') return { w: p.w, d: p.depth || (BATH[p.sub] || [0, 0, 2])[2] };
     if (p.kind === 'container') { const z = CONTAINER_SIZE[p.sub]; const f = p.w / z[0]; return { w: z[2] * f, d: p.depth || z[3] * f }; }
     return { w: p.w * scaleOf(p), d: p.depth || DEPTH[p.kind] || 2.2 };
   }
 
   // Beds come in set sizes (twin, queen...); seats stay as they are.
   const canStretch = () => true;
-  const canDeepen = p => !['pockets', 'hooks', 'wallshelf'].includes(p.kind);
+  const canDeepen = p => !['pockets', 'hooks', 'wallshelf'].includes(p.kind) && !(p.kind === 'bath' && (p.sub === 'towelbar' || p.sub === 'towelring'));
   const BED_FRONT_W = { twin: 3, bunk: 6, loft: 6, queen: 4.5, king: 5.5 };
 
   // Make a piece wider or narrower, by eye. A closet stretches every section.
@@ -1147,6 +1260,18 @@ const Furniture = (() => {
       return o;
     }
     if (p.kind === 'wallshelf' || p.kind === 'hooks' || p.kind === 'wallsorter' || p.kind === 'pockets') return rect(x, y, W, D, c, 4);
+    if (p.kind === 'mirrorcab') return rect(x, y, W, D, '#cfeeff', 3);
+    if (p.kind === 'bath') {
+      const ell = (cx, cy, rx, ry, f, lw = 3) => `<ellipse cx="${cx}" cy="${cy}" rx="${Math.max(1, rx)}" ry="${Math.max(1, ry)}" fill="${f}" ${line(lw)}/>`;
+      if (p.sub === 'toilet') return rect(x + W * 0.1, y, W * 0.8, D * 0.3, '#ffffff', 5) + ell(x + W / 2, y + D * 0.64, W * 0.42, D * 0.34, '#ffffff') + ell(x + W / 2, y + D * 0.66, W * 0.26, D * 0.22, '#cfeeff', 2);
+      if (p.sub === 'pedestal') return ell(x + W / 2, y + D / 2, W / 2 - 2, D / 2 - 2, '#ffffff') + ell(x + W / 2, y + D * 0.55, W * 0.32, D * 0.3, '#cfeeff', 2) + `<circle cx="${x + W / 2}" cy="${y + D * 0.15}" r="3" fill="#9aa7b8"/>`;
+      if (p.sub === 'tub' || p.sub === 'tubshower') return rect(x, y, W, D, '#ffffff', 14) + rect(x + 8, y + 8, W - 16, D - 16, '#cfeeff', 12, 2) + `<circle cx="${x + 20}" cy="${y + D / 2}" r="4" fill="#9aa7b8" ${line(1.5)}/>` + (p.sub === 'tubshower' ? `<path d="M${x} ${y + D - 3} H${x + W}" stroke="${c}" stroke-width="6"/>` : '');
+      if (p.sub === 'shower') return rect(x, y, W, D, '#eaf7ff', 6) + `<path d="M${x + 6} ${y + D - 6} L${x + W - 6} ${y + 6}" stroke="#cfeeff" stroke-width="4"/><circle cx="${x + W / 2}" cy="${y + D / 2}" r="5" fill="#9aa7b8" ${line(1.5)}/><path d="M${x} ${y + D - 2} H${x + W}" stroke="#9fdcff" stroke-width="6"/>`;
+      if (p.sub === 'rug') return rect(x, y, W, D, c, 8) + rect(x + 6, y + 6, W - 12, D - 12, 'none', 6, 2, `stroke="${shade(c, -0.2)}" stroke-dasharray="5 4"`);
+      if (p.sub === 'rugRound') return ell(x + W / 2, y + D / 2, W / 2 - 1, D / 2 - 1, c) + `<ellipse cx="${x + W / 2}" cy="${y + D / 2}" rx="${Math.max(1, W / 2 - 8)}" ry="${Math.max(1, D / 2 - 8)}" fill="none" stroke="${shade(c, -0.2)}" stroke-width="2" stroke-dasharray="5 4"/>`;
+      if (p.sub === 'overtoilet') return rect(x, y, W, D, 'none', 3, 3, `stroke="${c}"`) + rect(x, y, W, D, 'none', 3, 1.5);
+      return rect(x, y, W, D, c, 4);
+    }
     if (p.kind === 'container') {
       if (p.sub === 'trashRound') return `<ellipse cx="${x + W / 2}" cy="${y + D / 2}" rx="${W / 2 - 2}" ry="${D / 2 - 2}" fill="${c}" ${line()}/><ellipse cx="${x + W / 2}" cy="${y + D / 2}" rx="${W * 0.36}" ry="${D * 0.36}" fill="${shade(c, -0.25)}"/>`;
       if (p.sub === 'trashKitchen') return rect(x, y, W, D - 8, c, 14) + `<path d="M${x + 8} ${y + D * 0.45} Q${x + W / 2} ${y + D * 0.15} ${x + W - 8} ${y + D * 0.45}" fill="none" stroke="${INK}" stroke-width="2" opacity=".4"/>` + rect(x + W * 0.3, y + D - 10, W * 0.4, 10, '#9aa7b8', 4, 2);
@@ -1166,11 +1291,13 @@ const Furniture = (() => {
       o += closetDoorTop(p.doors, x, y + D, W);
       return o;
     }
+    if (p.kind === 'container' && p.sub === 'tpStand') return `<circle cx="${x + W / 2}" cy="${y + D / 2}" r="${Math.min(W, D) / 2 - 1}" fill="#ffffff" ${line()}/><circle cx="${x + W / 2}" cy="${y + D / 2}" r="${Math.min(W, D) / 5}" fill="${c}" ${line(1.5)}/>`;
     // Storage: the top, then the front edge with a knob for each column of drawers.
     const topC = p.style === 'plastic' ? '#eef1f5' : shade(c, 0.25);
     o += rect(x, y, W, D, topC, 6);
     const strip = Math.max(8, D * 0.12);
     o += rect(x, y + D - strip, W, strip, p.style === 'plastic' ? c : shade(c, -0.12), 3, 2);
+    if (p.kind === 'vanity') o += rect(x + W * 0.3, y + D * 0.15, W * 0.4, D * 0.55, '#ffffff', 10, 2) + `<ellipse cx="${x + W / 2}" cy="${y + D * 0.45}" rx="${W * 0.14}" ry="${D * 0.2}" fill="#cfeeff" ${line(1.5)}/>`;
     if (hasParts(p)) {
       const total = p.cols.reduce((a, k) => a + k.w, 0);
       let cx = x;
@@ -1195,7 +1322,7 @@ const Furniture = (() => {
     hasParts, fitsInCloset, spacesOf, spaceUsed, cellUsed, findCell,
     section, fixCloset, sectionSpaces, findSection,
     cell, col, uid, shade, setInsert, INSERT_COUNTS, fixPiece,
-    footprint, topArt, renderTop, canStretch, canDeepen, setWidth, setDepth,
+    footprint, topArt, renderTop, canStretch, canDeepen, setWidth, setDepth, onWall, BATH,
     DOOR_KINDS, doorIcon, renderDoor, sizePockets, sizeHooks, closetDoorTop,
   };
 })();

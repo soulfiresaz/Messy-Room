@@ -175,7 +175,7 @@ const RoomMap = (() => {
     if (p.kind === 'closet') { clampCloset(room, p); return; }
     const { w, d } = room.size;
     const pl = p.place;
-    const mustWall = ['wallshelf', 'hooks', 'wallsorter'].includes(p.kind);
+    const mustWall = Furniture.onWall(p);
     let { hx, hy } = halfSize(p);
     const gaps = [pl.y - hy, w - (pl.x + hx), d - (pl.y + hy), pl.x - hx];   // top, right, bottom, left
     let wall = gaps.indexOf(Math.min(...gaps));
@@ -311,7 +311,8 @@ const RoomMap = (() => {
       o += closetArt(room, p, state.selected === p.id, state.step === 1);
     });
     // Furniture (wall shelves last, they hang above things)
-    const order = p => (p.kind === 'wallshelf' ? 2 : 1);
+    // Rugs lie under everything; wall pieces sit on top.
+    const order = p => (p.kind === 'bath' && /^rug/.test(p.sub) ? 0 : p.kind === 'wallshelf' || p.kind === 'mirrorcab' ? 2 : 1);
     placed.filter(p => p.kind !== 'closet').sort((a, b) => order(a) - order(b)).forEach(p => {
       o += pieceArt(p, state.selected === p.id, dimFurniture);
     });

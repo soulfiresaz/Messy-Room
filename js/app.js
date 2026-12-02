@@ -610,7 +610,8 @@
     if (mode === 'floor' && !closet) { location.replace(`${RP()}`); return; }
     const back = closet ? `${RP()}/piece/${closet.id}` : mode === 'hang' ? hangBack(targetId) : pieceReturn;
     catalogHang = mode === 'hang' ? targetId : null;
-    const groups = Furniture.GROUPS.map(g => {
+    const kindHere = isBath() ? 'bath' : 'bed';
+    const groups = Furniture.GROUPS.filter(g => !g.room || g.room === kindHere).map(g => {
       if (mode === 'closets' ? g.key !== 'closet' : g.key === 'closet') return '';
       const items = Furniture.CATALOG.filter(c => c.group === g.key)
         .filter(c => mode === 'hang' ? (c.where === 'door' || c.where === 'both') : c.where !== 'door')
@@ -1875,15 +1876,18 @@
 
   const PIECE_NAME = {
     bed: 'Bed', dresser: 'Dresser', table: 'Side table', cubby: 'Cubby', bookshelf: 'Bookshelf', wire: 'Wire shelves', wallshelf: 'Wall shelf',
-    tower: 'Drawers', closet: 'Closet', pockets: 'Pocket organizer', hooks: 'Hooks', wallsorter: 'Wall sorter', seat: 'Seat',
+    tower: 'Drawers', closet: 'Closet', vanity: 'Sink cabinet', mirrorcab: 'Mirror cabinet', pockets: 'Pocket organizer', hooks: 'Hooks', wallsorter: 'Wall sorter', seat: 'Seat',
   };
+
+  const BATH_NAME = { toilet: 'Toilet', pedestal: 'Sink', tub: 'Bathtub', tubshower: 'Bathtub', shower: 'Shower', overtoilet: 'Shelf over the toilet', caddy: 'Shower caddy', towelbar: 'Towel bar', towelring: 'Towel ring', rug: 'Rug', rugRound: 'Rug' };
 
   function pieceName(p) {
     let name = PIECE_NAME[p.kind] || 'Furniture';
     if (p.kind === 'container') {
       const sub = p.sub || '';
-      name = /^hamper/.test(sub) ? 'Hamper' : /^trash/.test(sub) ? 'Trash can' : sub === 'recycle' ? 'Recycling bin' : /^bag/.test(sub) ? 'Bag' : /^box/.test(sub) ? 'Box' : 'Basket';
+      name = /^hamper/.test(sub) ? 'Hamper' : /^trash/.test(sub) ? 'Trash can' : sub === 'recycle' ? 'Recycling bin' : /^bag/.test(sub) ? 'Bag' : /^box/.test(sub) ? 'Box' : sub === 'wallBasket' ? 'Wall basket' : sub === 'tpStand' ? 'Toilet paper stand' : 'Basket';
     }
+    if (p.kind === 'bath') name = BATH_NAME[p.sub] || 'Bathroom piece';
     if (p.label) name += ` (${p.label})`;
     const host = p.insideId ? pieceById(p.insideId) : null;
     if (host) return `${name} in the ${pieceName(host).toLowerCase()}`;
@@ -1935,6 +1939,13 @@
         if (shi >= 0) return join(rowWord('shelf', shi, sec.shelves.length), side);
       }
       return '';
+    }
+    if (p.kind === 'bath') {
+      const sp = p.spots || [], i = sp.findIndex(s => s.id === sid);
+      if (i < 0) return '';
+      const part = sp[i].part;
+      if (part === 'shelf') return rowWord('shelf', i, sp.length);
+      return { top: 'top of the tank', edge: 'edge', bar: p.sub === 'shower' ? 'towel bar on the door' : '', floor: 'floor', ring: '' }[part] || '';
     }
     if (p.kind === 'pockets') {
       const i = (p.pockets || []).findIndex(s => s.id === sid);

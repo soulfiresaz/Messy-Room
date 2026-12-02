@@ -91,7 +91,8 @@ const BathArt = (() => {
   function overToilet(c, x, y, w, h, n = 3) {
     let o = '';
     o += rect(x, y, 10, h, c, 4) + rect(x + w - 10, y, 10, h, c, 4);
-    for (let i = 0; i < n; i++) o += rect(x + 4, y + 8 + i * (h * 0.5 / n), w - 8, 10, shade(c, -0.08), 3);
+    const gap = h * 0.55 / n;
+    for (let i = 0; i < n; i++) o += rect(x + 4, y + (i + 1) * gap - 4, w - 8, 10, shade(c, -0.08), 3);
     return o;
   }
 
