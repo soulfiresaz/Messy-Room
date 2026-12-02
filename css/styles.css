@@ -1499,3 +1499,8 @@ button { font: inherit; color: inherit; }
 
 /* Tidy: keep the furniture above the ✔️ button on short screens */
 .piece-stage.tidy-stage svg { max-height: calc(100svh - 400px); width: 100%; }
+
+/* Rooms in Today */
+.today-list li.today-room { padding-top: 14px; font-weight: 800; border-top: 0; opacity: 1; }
+.today-room-pic { grid-column: 1 / -1; font-size: 28px; margin: 6px 0 -6px; }
+.kitchen-card + .piece-stage.tidy-stage svg { max-height: calc(100svh - 560px); }

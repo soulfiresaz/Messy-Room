@@ -7,7 +7,7 @@
   let parentUnlocked = false;
 
   // Shown small on the home screen, so it's easy to tell which copy of the app is open.
-  const APP_VERSION = 24;
+  const APP_VERSION = 25;
 
   // The person using the app right now (picked on "Who are you?").
   let currentId = null;
@@ -184,7 +184,10 @@
       ${topBar('Rooms', '#/')}
       <main class="circle-grid">
         ${circle({ href: '#/rooms/my-room', icon: '🛏️', label: 'My Room', color: 'var(--c-rooms)' })}
-        ${circle({ icon: '🛁', label: 'Bathroom', disabled: true })}
+        ${roomIds().filter(id => id !== 'my-room').map(id => `<div class="who-item">
+          ${circle({ href: `#/rooms/${id}`, icon: '🛁', label: roomName(id), color: 'var(--c-rooms)' })}
+          <a class="pencil-btn" href="#/room-edit/${id}" aria-label="Change ${esc(roomName(id))}">✏️</a></div>`).join('')}
+        ${circle({ act: 'add-bathroom', icon: '🛁', label: 'Bathroom', color: 'var(--c-rooms)', extraClass: 'add-circle', badge: '<span class="plus-badge" aria-hidden="true">➕</span>' })}
         ${circle({ icon: '🛋️', label: 'Living Room', disabled: true })}
         ${circle({ icon: '🍳', label: 'Kitchen', disabled: true })}
       </main>`;
@@ -194,28 +197,62 @@
   // Step A: pick furniture and shape it to match the real piece (front view).
   // The map from above (Step B) comes next.
 
+  // The room being looked at. My Room is 'my-room'; bathrooms get their own ids.
+  let roomId = 'my-room';
+
   function room() {
     if (!S.data.rooms) S.data.rooms = {};
     if (!S.data.rooms['my-room']) S.data.rooms['my-room'] = { pieces: [] };
-    return S.data.rooms['my-room'];
+    if (!S.data.rooms[roomId]) roomId = 'my-room';
+    return S.data.rooms[roomId];
   }
 
+  const RP = () => `#/rooms/${roomId}`;
+  const isBath = (r = room()) => r.kind === 'bathroom';
+  const roomName = id => (id === 'my-room' ? 'My Room' : ((S.data.rooms[id] || {}).name || 'Bathroom'));
+  const roomIcon = id => (id === 'my-room' ? '🛏️' : '🛁');
+
+  // My Room first, then the bathrooms in the order they were made.
+  function roomIds() {
+    room();
+    return ['my-room', ...Object.keys(S.data.rooms).filter(id => id !== 'my-room')];
+  }
+
+  // Do something as if another room were open, then come back.
+  function withRoom(id, fn) {
+    const prev = roomId;
+    roomId = id;
+    try { return fn(); } finally { roomId = prev; }
+  }
+
+  // Which room a piece is in.
+  function roomOf(pieceId) {
+    return roomIds().find(id => (S.data.rooms[id].pieces || []).some(p => p.id === pieceId)) || null;
+  }
+
+  // Pieces in the room you're in come first; a thing's home can be in any room.
   function pieceById(id) {
-    return room().pieces.find(p => p.id === id) || null;
+    const here = room().pieces.find(p => p.id === id);
+    if (here) return here;
+    for (const rid of roomIds()) {
+      const p = (S.data.rooms[rid].pieces || []).find(q => q.id === id);
+      if (p) return p;
+    }
+    return null;
   }
 
   // Where a piece goes back to: its closet, the door or closet it hangs on, or the map or list.
   function pieceBack(p) {
     if (!p) return pieceReturn;
     if (p.hangOn) return hangBack(p.hangOn);
-    if (p.insideId && pieceById(p.insideId)) return `#/rooms/my-room/piece/${p.insideId}`;
+    if (p.insideId && pieceById(p.insideId)) return `${RP()}/piece/${p.insideId}`;
     return pieceReturn;
   }
 
   function hangBack(targetId) {
-    if (room().wallItems && room().wallItems.some(it => it.id === targetId)) return `#/rooms/my-room/door/${targetId}`;
-    if (pieceById(targetId)) return `#/rooms/my-room/piece/${targetId}/outside`;
-    return '#/rooms/my-room';
+    if (room().wallItems && room().wallItems.some(it => it.id === targetId)) return `${RP()}/door/${targetId}`;
+    if (pieceById(targetId)) return `${RP()}/piece/${targetId}/outside`;
+    return `${RP()}`;
   }
 
   // A room door from the front: things hang on it (a pocket organizer, hooks).
@@ -223,11 +260,11 @@
   function renderDoorPage(id) {
     const r = RoomMap.defaults(room());
     const door = r.wallItems.find(it => it.id === id && it.type === 'door');
-    if (!door) { location.replace('#/rooms/my-room'); return; }
+    if (!door) { location.replace(`${RP()}`); return; }
     pageDoorId = id;
     const current = door.color || '#ffffff';
     $app.innerHTML = `
-      ${topBar(door.label || '', '#/rooms/my-room')}
+      ${topBar(door.label || '', `${RP()}`)}
       <main class="piece-page">
         <div class="piece-stage">${Furniture.renderDoor(door, piecesHungOn(id), { interactive: true, addHang: true })}</div>
         <section class="opt-row">
@@ -299,13 +336,13 @@
   }
 
   function renderFurnitureList() {
-    pieceReturn = '#/rooms/my-room/furniture';
+    pieceReturn = `${RP()}/furniture`;
     const pieces = room().pieces.filter(p => !p.insideId);
     $app.innerHTML = `
-      ${topBar('', '#/rooms/my-room')}
+      ${topBar('', `${RP()}`)}
       <main>
         <div class="furn-grid">
-          <a class="furn-card add-card" href="#/rooms/my-room/add" aria-label="Add furniture">
+          <a class="furn-card add-card" href="${RP()}/add" aria-label="Add furniture">
             <span class="add-plus" aria-hidden="true">➕</span>
           </a>
           ${pieces.map(p => pieceCard(p)).join('')}
@@ -334,14 +371,14 @@
   }
 
   function renderMap() {
-    pieceReturn = '#/rooms/my-room';
+    pieceReturn = `${RP()}`;
     const r = RoomMap.defaults(room());
     if (mapStep == null) mapStep = firstStep(r);
     const steps = [[1, '📐', 'Room size'], [2, '🚪', 'Door, closet, windows'], [3, '🛏️', 'Furniture']].map(([n, icon, label]) =>
       `<button type="button" class="step-btn ${mapStep === n ? 'on' : ''}" data-act="map-step" data-value="${n}" aria-label="${label}" aria-pressed="${mapStep === n}">
         <span class="step-pic" aria-hidden="true">${icon}</span><span class="step-n" aria-hidden="true">${n}</span></button>`).join('<span class="step-line" aria-hidden="true"></span>');
     $app.innerHTML = `
-      ${topBar('My Room', '#/rooms', `<a class="round-btn" href="#/rooms/my-room/furniture" aria-label="All furniture">🧰</a>`)}
+      ${topBar(roomName(roomId), '#/rooms', `<a class="round-btn" href="${RP()}/furniture" aria-label="All furniture">🧰</a>`)}
       <main class="map-page">
         <div class="map-head">
           <div class="map-steps">${steps}</div>
@@ -385,13 +422,13 @@
         tray.push(`<div class="tray-item piece" data-tray="piece" data-id="${p.id}" role="button" aria-label="Closet">${Furniture.renderTop(p, 8)}</div>`);
       });
       // A new closet is built first, then it waits here to go on its wall.
-      tray.splice(4, 0, `<a class="tray-item new-closet" href="#/rooms/my-room/add-closet" aria-label="Make a closet">${Furniture.doorIcon('bifold')}<span class="plus-badge" aria-hidden="true">➕</span></a>`);
+      tray.splice(4, 0, `<a class="tray-item new-closet" href="${RP()}/add-closet" aria-label="Make a closet">${Furniture.doorIcon('bifold')}<span class="plus-badge" aria-hidden="true">➕</span></a>`);
     } else {
       mapPieces().filter(p => !isWallPiece(p) && !p.place).forEach(p => {
         tray.push(`<div class="tray-item piece" data-tray="piece" data-id="${p.id}" role="button" aria-label="${esc(p.label || 'Furniture')}">${Furniture.renderTop(p, 8)}</div>`);
       });
     }
-    const add = mapStep === 2 ? '' : `<a class="tray-item add" href="#/rooms/my-room/add" aria-label="Make furniture">➕</a>`;
+    const add = mapStep === 2 ? '' : `<a class="tray-item add" href="${RP()}/add" aria-label="Make furniture">➕</a>`;
     const hasDoor = r.wallItems.some(it => it.type === 'door');
     const next = mapStep === 2 && hasDoor
       ? `<button type="button" class="big-btn yes" data-act="map-next" aria-label="Next">➡️</button>` : '';
@@ -570,8 +607,8 @@
   // mode: 'room' (furniture), 'floor' (pieces that stand on a closet floor), 'closets' (closets only)
   function renderCatalog(mode, targetId) {
     const closet = mode === 'floor' ? pieceById(targetId) : null;
-    if (mode === 'floor' && !closet) { location.replace('#/rooms/my-room'); return; }
-    const back = closet ? `#/rooms/my-room/piece/${closet.id}` : mode === 'hang' ? hangBack(targetId) : pieceReturn;
+    if (mode === 'floor' && !closet) { location.replace(`${RP()}`); return; }
+    const back = closet ? `${RP()}/piece/${closet.id}` : mode === 'hang' ? hangBack(targetId) : pieceReturn;
     catalogHang = mode === 'hang' ? targetId : null;
     const groups = Furniture.GROUPS.map(g => {
       if (mode === 'closets' ? g.key !== 'closet' : g.key === 'closet') return '';
@@ -595,7 +632,7 @@
   let catalogCloset = null;
   let catalogHang = null;      // door or closet that new pieces hang on
   let closetOutside = false;   // the closet page is showing the outside of its doors
-  let pieceReturn = '#/rooms/my-room';
+  let pieceReturn = `${RP()}`;
   let partsMode = false;     // "change the parts" is open
   let selectedPart = null;   // part picked while changing the parts
   let pagePieceId = null;
@@ -607,7 +644,7 @@
 
   function renderPiece(id, outside = false) {
     const p = pieceById(id);
-    if (!p) { location.replace('#/rooms/my-room'); return; }
+    if (!p) { location.replace(`${RP()}`); return; }
     if (pagePieceId !== id || outside) { partsMode = false; selectedPart = null; closetOutside = outside; }
     pagePieceId = id;
     const back = pieceBack(p);
@@ -1084,13 +1121,13 @@
   function renderBackup() {
     if (!backupUnlocked) { location.replace('#/'); return; }
     const d = S.data;
-    const rooms = d.rooms && d.rooms['my-room'] ? d.rooms['my-room'].pieces.length : 0;
+    const rooms = Object.values(d.rooms || {}).reduce((a, r) => a + (r.pieces || []).length, 0);
     $app.innerHTML = `
       ${topBar('Backup', '#/')}
       <main class="backup-page">
         <section class="opt-row backup-box">
           <h2 class="opt-head"><span aria-hidden="true">💾</span> Save a backup</h2>
-          <p class="backup-note">Everything: ${d.people.length} ${d.people.length === 1 ? 'person' : 'people'}, ${d.stickers.length} stickers, ${d.rewards.length} rewards, and My Room with ${rooms} ${rooms === 1 ? 'piece' : 'pieces'} of furniture.
+          <p class="backup-note">Everything: ${d.people.length} ${d.people.length === 1 ? 'person' : 'people'}, ${d.stickers.length} stickers, ${d.rewards.length} rewards, and ${Object.keys(d.rooms || {}).length || 1} ${Object.keys(d.rooms || {}).length > 1 ? 'rooms' : 'room'} with ${rooms} ${rooms === 1 ? 'piece' : 'pieces'} of furniture.
           ${d.lastBackup ? `<br>Last backup: ${esc(niceDate(d.lastBackup))}` : ''}</p>
           <div class="backup-actions">
             <button type="button" class="save-btn" data-act="backup-copy"><span aria-hidden="true">📋</span> Copy backup</button>
@@ -1264,12 +1301,18 @@
     const r = room();
     const p = homePiece && pieceById(homePiece);
     if (!p) {
-      const pieces = r.pieces.filter(q => Furniture.spacesOf(q).length);
+      const many = roomIds().length > 1;
+      const groups = roomIds().map(rid => {
+        const pieces = (S.data.rooms[rid].pieces || []).filter(q => Furniture.spacesOf(q).length);
+        if (!pieces.length) return '';
+        return `${many ? `<h2 class="section-title"><span aria-hidden="true">${roomIcon(rid)}</span> ${esc(roomName(rid))}</h2>` : ''}
+          <div class="furn-grid">${withRoom(rid, () => pieces.map(q => pieceCard(q, 'home-piece')).join(''))}</div>`;
+      }).join('');
       $app.innerHTML = `
         ${topBar('', thingIsNew ? '#/thing/new' : `#/thing/${thingDraft.id}`)}
         <main>
           <h2 class="section-title"><span aria-hidden="true">📍</span> <span class="thing-inline">${thingArt(thingDraft)}</span></h2>
-          <div class="furn-grid">${pieces.map(q => pieceCard(q, 'home-piece')).join('') || '<p class="parts-hint">Make some furniture in My Room first.</p>'}</div>
+          ${groups || '<p class="parts-hint">Make some furniture in My Room first.</p>'}
         </main>`;
       return;
     }
@@ -1304,8 +1347,8 @@
     $app.innerHTML = `
       ${topBar('Clean', '#/')}
       <main class="circle-grid">
-        ${circle({ href: '#/tidy', icon: '🧺', label: 'Tidy up', color: 'var(--c-clean)' })}
-        ${circle({ href: '#/jobs', icon: '🧽', label: 'Jobs', color: 'var(--c-things)' })}
+        ${circle({ href: cleanHref('tidy'), icon: '🧺', label: 'Tidy up', color: 'var(--c-clean)' })}
+        ${circle({ href: cleanHref('jobs'), icon: '🧽', label: 'Jobs', color: 'var(--c-things)' })}
       </main>`;
   }
 
@@ -1358,6 +1401,7 @@
     }
     // A clean kind: every space marked "what goes here" with it; your own and shared ones first.
     allPieces().forEach(p => Furniture.spacesOf(p).forEach(s => { if ((s.holds || []).includes(key)) add(p, s); }));
+    if (!spaces.length) roomIds().filter(id => id !== roomId).forEach(id => (S.data.rooms[id].pieces || []).forEach(p => Furniture.spacesOf(p).forEach(s => { if ((s.holds || []).includes(key)) add(p, s); })));
     const ours = spaces.filter(x => mine(ownersOf(x.p, x.s)));
     return { spaces: ours.length ? ours : spaces };
   }
@@ -1439,7 +1483,9 @@
     const items = step.picks.map(pk => `<div class="tidy-item ${tidy.done.has(pk) ? 'done' : ''}" data-tidy-item="${pk}" role="button" aria-label="Put it away">${pickArt(pk)}${tidy.done.has(pk) ? '<span class="tick" aria-hidden="true">✔️</span>' : ''}</div>`).join('');
     const pieces = pieceIds.map(id => {
       const p = pieceById(id);
-      return `<div class="piece-stage tidy-stage">${Furniture.render(p, { interactive: true, inside: p.kind === 'closet' ? piecesIn(p.id) : [], marks: tidyMarks(p, glow) })}</div>`;
+      const there = roomOf(p.id);
+      const away = there && there !== roomId ? `<div class="kitchen-card"><span class="kitchen-arrow" aria-hidden="true">➡️</span><span class="kitchen-pic" aria-hidden="true">${roomIcon(there)}</span><span class="kitchen-word">Take to ${esc(roomName(there))}</span></div>` : '';
+      return `${away}<div class="piece-stage tidy-stage">${Furniture.render(p, { interactive: true, inside: p.kind === 'closet' ? withRoom(there || roomId, () => piecesIn(p.id)) : [], marks: tidyMarks(p, glow) })}</div>`;
     }).join('');
     const kitchenCard = kitchen ? `<div class="kitchen-card" data-tidy-drop="kitchen"><span class="kitchen-pic" aria-hidden="true">🍽️</span><span class="kitchen-arrow" aria-hidden="true">➡️</span><span class="kitchen-pic" aria-hidden="true">🍳</span><span class="kitchen-word">Take to the kitchen</span></div>` : '';
     const noSpot = missing.length ? `<div class="no-spot"><span aria-hidden="true">📍❓</span> No spot yet for ${missing.map(pk => `<span class="thing-inline">${pickArt(pk)}</span>`).join('')}
@@ -1697,6 +1743,45 @@
     }
   }
 
+  // ---------- Bathrooms: make, name, remove ----------
+
+  function addBathroom() {
+    const n = roomIds().length;
+    const id = `bath-${S.uid()}`;
+    S.data.rooms[id] = { kind: 'bathroom', name: n === 1 ? 'Bathroom' : `Bathroom ${n}`, pieces: [] };
+    saveOrWarn();
+    Effects.pop();
+    location.hash = `#/rooms/${id}`;
+  }
+
+  function renderRoomEdit(id) {
+    const r = S.data.rooms && S.data.rooms[id];
+    if (!r || id === 'my-room') { location.replace('#/rooms'); return; }
+    $app.innerHTML = `
+      ${topBar(roomName(id), '#/rooms')}
+      <main class="piece-page">
+        <section class="opt-row">
+          <h2 class="opt-head"><span aria-hidden="true">✏️</span> Name</h2>
+          <input class="text-input" id="room-name" type="text" maxlength="24" value="${esc(r.name || '')}" placeholder="Like: Kids' bathroom">
+        </section>
+        <div class="action-row">
+          <button type="button" class="round-btn" data-act="room-delete" data-id="${id}" aria-label="Remove this bathroom">🗑️</button>
+          <button type="button" class="save-btn" data-act="room-save" data-id="${id}"><span aria-hidden="true">✔️</span> Save</button>
+        </div>
+      </main>`;
+  }
+
+  // Tidy up and Jobs start by picking the room you're cleaning.
+  const cleanHref = what => (roomIds().length > 1 ? `#/pick/${what}` : `#/${what}`);
+
+  function renderPickRoom(what) {
+    $app.innerHTML = `
+      ${topBar('', '#/clean', `<span class="me-mini">${Stickers.render(personSticker(currentPerson()))}</span>`)}
+      <main class="circle-grid">
+        ${roomIds().map(id => circle({ act: 'pick-room', id: `${what}:${id}`, icon: roomIcon(id), label: roomName(id), color: what === 'tidy' ? 'var(--c-clean)' : 'var(--c-things)' })).join('')}
+      </main>`;
+  }
+
   // ---------- 📋 Today: everyone's progress ----------
   // Anyone can look. Pictures for kids, words for parents and readers.
   // Phones start on Words; tablets and computers start on Pictures.
@@ -1738,18 +1823,23 @@
   function renderToday() {
     if (!todayTab) todayTab = window.innerWidth < 600 ? 'words' : 'pictures';
     const people = S.data.people;
+    // Every room that's been set up: My Room, then each bathroom.
+    const rooms = roomIds().filter(id => id === 'my-room' || S.data.rooms[id].sizeSet || (S.data.rooms[id].pieces || []).length);
+    const many = rooms.length > 1;
     const sections = people.map(person => {
-      const list = jobsFor(person.id);
-      const done = list.filter(j => !jobDue(j));
-      const tidies = tidiesToday(person.id);
+      const list = rooms.flatMap(rid => withRoom(rid, () => jobsFor(person.id).map(j => ({
+        rid, isDone: !jobDue(j), by: doneBy(j), weekly: jobFreq(j) === 'weekly', words: jobWords(j), card: jobCard(j, 'noop'),
+      }))));
+      const done = list.filter(e => e.isDone);
+      const tidies = rooms.reduce((a, rid) => a + withRoom(rid, () => tidiesToday(person.id)), 0);
       const sticker = `<span class="today-sticker">${Stickers.render(personSticker(person))}</span>`;
       if (todayTab === 'words') {
-        const rows = list.map(j => {
-          const isDone = !jobDue(j);
-          const by = isDone ? doneBy(j) : null;
+        const rows = list.map((e, i) => {
+          const by = e.isDone ? e.by : null;
           const who = by && by !== person.id ? ` · done by ${esc(people.find(x => x.id === by).name || 'someone')}` : '';
-          const when = isDone && jobFreq(j) === 'weekly' ? ' · this week' : '';
-          return `<li class="${isDone ? 'done' : ''}"><span aria-hidden="true">${isDone ? '✔️' : '⬜'}</span> ${esc(jobWords(j))}<span class="today-note">${when}${who}</span></li>`;
+          const when = e.isDone && e.weekly ? ' · this week' : '';
+          const head = many && (i === 0 || list[i - 1].rid !== e.rid) ? `<li class="today-room">${roomIcon(e.rid)} ${esc(roomName(e.rid))}</li>` : '';
+          return `${head}<li class="${e.isDone ? 'done' : ''}"><span aria-hidden="true">${e.isDone ? '✔️' : '⬜'}</span> ${esc(e.words)}<span class="today-note">${when}${who}</span></li>`;
         }).join('');
         return `<section class="today-person">
           <div class="today-head">${sticker}<div><h2>${esc(person.name || 'No name')}</h2>
@@ -1757,11 +1847,11 @@
           ${list.length ? `<ul class="today-list">${rows}</ul>` : '<p class="today-count">No jobs.</p>'}
         </section>`;
       }
-      const dots = list.map(j => `<span class="today-dot ${jobDue(j) ? '' : 'on'}"></span>`).join('');
+      const dots = list.map(e => `<span class="today-dot ${e.isDone ? 'on' : ''}"></span>`).join('');
       return `<section class="today-person">
         <div class="today-head">${sticker}<div class="today-dots" aria-label="${done.length} of ${list.length} done">${dots}</div>
           ${tidies ? `<span class="today-tidies" aria-label="${tidies} tidy-ups today">${'🧺'.repeat(Math.min(tidies, 5))}</span>` : ''}</div>
-        <div class="job-grid today-grid">${list.map(j => jobCard(j, 'noop')).join('')}</div>
+        <div class="job-grid today-grid">${list.map((e, i) => (many && (i === 0 || list[i - 1].rid !== e.rid) ? `<div class="today-room-pic" aria-label="${esc(roomName(e.rid))}">${roomIcon(e.rid)}</div>` : '') + e.card).join('')}</div>
       </section>`;
     }).join('');
     const tab = (key, icon, word) => `<button type="button" class="tool-btn big ${todayTab === key ? 'on' : ''}" data-act="today-tab" data-value="${key}">${icon} ${word}</button>`;
@@ -1770,7 +1860,7 @@
       ${parentBanner()}
       <main>
         <div class="opt-choices today-tabs">${tab('pictures', '🖼️', 'Pictures')}${tab('words', '🔤', 'Words')}</div>
-        <p class="today-settings"><a class="tool-btn big" href="#/where">📍 Where does it go?</a>${parentUnlocked ? ` <a class="tool-btn big" href="#/jobs">⚙️ Job settings</a>` : ''}</p>
+        <p class="today-settings"><a class="tool-btn big" href="#/where">📍 Where does it go?</a>${parentUnlocked ? ` <a class="tool-btn big" href="${cleanHref('jobs')}">⚙️ Job settings</a>` : ''}</p>
         ${people.length ? sections : ''}
       </main>`;
   }
@@ -1865,13 +1955,15 @@
   function placeLine(p, space) {
     const owners = ownersOf(p, space).map(id => S.data.people.find(x => x.id === id).name || 'someone');
     const where = spaceWords(p, space.id);
-    return { pieceId: p.id, spaceId: space.id, text: [pieceName(p), where].filter(Boolean).join(' · '), owners };
+    const rid = roomOf(p.id);
+    const inRoom = roomIds().length > 1 && rid ? roomName(rid) : '';
+    return { pieceId: p.id, spaceId: space.id, text: [inRoom, pieceName(p), where].filter(Boolean).join(' · '), owners };
   }
 
   // Every kind and named thing, with where each one goes.
   function whereRows() {
     const custom = S.data.customHolds || [];
-    const pieces = room().pieces;
+    const pieces = roomIds().flatMap(rid => S.data.rooms[rid].pieces || []);
     const spotsFor = key => pieces.flatMap(p => Furniture.spacesOf(p).filter(s => (s.holds || []).includes(key)).map(s => placeLine(p, s)));
     const groups = [...Items.GROUPS.map(g => ({ label: g.label, keys: g.items.map(([k]) => k) })), { label: 'My photos', keys: custom.map(c => c.key) }];
     return groups.map(g => {
@@ -1909,6 +2001,8 @@
 
   // Show the spot: the piece with the space glowing, and the piece on the map.
   function showWhere(pieceId, spaceId) {
+    const rid = roomOf(pieceId);
+    if (rid && rid !== roomId) { withRoom(rid, () => showWhere(pieceId, spaceId)); return; }
     const p = pieceById(pieceId);
     if (!p) return;
     const r = room();
@@ -2453,7 +2547,7 @@
       drawMapAll();
     },
     'map-open'() {
-      if (mapSelected) location.hash = `#/rooms/my-room/piece/${mapSelected}`;
+      if (mapSelected) location.hash = `${RP()}/piece/${mapSelected}`;
     },
     'map-unplace'() {
       const p = pieceById(mapSelected);
@@ -2580,14 +2674,14 @@
     'door-save'() {
       saveOrWarn();
       Effects.chime();
-      location.hash = '#/rooms/my-room';
+      location.hash = `${RP()}`;
     },
     'hang-add'() {
-      const target = location.hash.startsWith('#/rooms/my-room/door/') ? pageDoorId : pagePieceId;
-      location.hash = `#/rooms/my-room/hang/${target}`;
+      const target = location.hash.startsWith(`${RP()}/door/`) ? pageDoorId : pagePieceId;
+      location.hash = `${RP()}/hang/${target}`;
     },
     'map-open-door'() {
-      if (mapSelected) location.hash = `#/rooms/my-room/door/${mapSelected}`;
+      if (mapSelected) location.hash = `${RP()}/door/${mapSelected}`;
     },
     'pockets-size'(el) {
       const p = pieceById(pagePieceId);
@@ -2705,7 +2799,7 @@
       room().pieces.push(p);
       if (!saveOrWarn()) return;
       Effects.chime();
-      location.hash = `#/rooms/my-room/piece/${p.id}`;
+      location.hash = `${RP()}/piece/${p.id}`;
     },
     'job-open'(el) {
       Effects.pop();
@@ -2717,6 +2811,35 @@
       renderJobs();
     },
     'noop'() {},
+    'add-bathroom'() {
+      addBathroom();
+    },
+    'pick-room'(el) {
+      const [what, id] = el.dataset.id.split(':');
+      roomId = id;
+      Effects.pop();
+      if (what === 'tidy') tidy = { mode: tidy.mode, picks: [], steps: [], i: 0, done: new Set() };
+      location.hash = `#/${what}`;
+    },
+    'room-save'(el) {
+      const r = S.data.rooms[el.dataset.id];
+      const v = ($app.querySelector('#room-name') || {}).value || '';
+      r.name = v.trim() || 'Bathroom';
+      saveOrWarn();
+      Effects.chime();
+      location.hash = '#/rooms';
+    },
+    'room-delete'(el) {
+      const id = el.dataset.id;
+      const r = S.data.rooms[id];
+      const remove = () => confirmBox('🗑️', `Remove ${roomName(id)}?`, () => {
+        delete S.data.rooms[id];
+        if (roomId === id) roomId = 'my-room';
+        saveOrWarn();
+        location.hash = '#/rooms';
+      });
+      guardUsed((r.pieces || []).length > 0, remove);
+    },
     'tidy-tab'(el) {
       tidyTab = el.dataset.value;
       rerender();
@@ -2852,10 +2975,10 @@
       if (location.hash === '#/tidy/go') return;
       if (location.hash === '#/thing-home') { homePiece = el.dataset.id; renderThingHome(); return; }
       Effects.pop();
-      location.hash = `#/rooms/my-room/piece/${el.dataset.id}`;
+      location.hash = `${RP()}/piece/${el.dataset.id}`;
     },
     'closet-add'() {
-      location.hash = `#/rooms/my-room/add/${pagePieceId}`;
+      location.hash = `${RP()}/add/${pagePieceId}`;
     },
     'part'(el) {
       if (location.hash === '#/tidy/go') {
@@ -2908,7 +3031,7 @@
         r.pieces.forEach(q => { if (q.insideId === p.id) delete q.insideId; });
         r.pieces = r.pieces.filter(q => q.id !== p.id);
         saveOrWarn();
-        location.hash = p.insideId ? `#/rooms/my-room/piece/${p.insideId}` : '#/rooms/my-room';
+        location.hash = p.insideId ? `${RP()}/piece/${p.insideId}` : `${RP()}`;
       }));
     },
     'size-scale'(el) {
@@ -3346,15 +3469,15 @@
   const routes = [
     [/^#\/?$/, renderHome],
     [/^#\/rooms$/, renderRooms],
-    [/^#\/rooms\/my-room$/, renderMap],
-    [/^#\/rooms\/my-room\/furniture$/, renderFurnitureList],
-    [/^#\/rooms\/my-room\/add$/, () => renderCatalog('room')],
-    [/^#\/rooms\/my-room\/add-closet$/, () => renderCatalog('closets')],
-    [/^#\/rooms\/my-room\/hang\/([\w-]+)$/, m => renderCatalog('hang', m[1])],
-    [/^#\/rooms\/my-room\/door\/([\w-]+)$/, m => renderDoorPage(m[1])],
-    [/^#\/rooms\/my-room\/add\/([\w-]+)$/, m => renderCatalog('floor', m[1])],
-    [/^#\/rooms\/my-room\/piece\/([\w-]+)$/, m => renderPiece(m[1])],
-    [/^#\/rooms\/my-room\/piece\/([\w-]+)\/outside$/, m => renderPiece(m[1], true)],
+    [/^#\/rooms\/[\w-]+$/, renderMap],
+    [/^#\/rooms\/[\w-]+\/furniture$/, renderFurnitureList],
+    [/^#\/rooms\/[\w-]+\/add$/, () => renderCatalog('room')],
+    [/^#\/rooms\/[\w-]+\/add-closet$/, () => renderCatalog('closets')],
+    [/^#\/rooms\/[\w-]+\/hang\/([\w-]+)$/, m => renderCatalog('hang', m[1])],
+    [/^#\/rooms\/[\w-]+\/door\/([\w-]+)$/, m => renderDoorPage(m[1])],
+    [/^#\/rooms\/[\w-]+\/add\/([\w-]+)$/, m => renderCatalog('floor', m[1])],
+    [/^#\/rooms\/[\w-]+\/piece\/([\w-]+)$/, m => renderPiece(m[1])],
+    [/^#\/rooms\/[\w-]+\/piece\/([\w-]+)\/outside$/, m => renderPiece(m[1], true)],
     [/^#\/who$/, renderWho],
     [/^#\/people\/(new|[\w-]+)$/, m => renderPersonPage(m[1])],
     [/^#\/sticker\/new$/, () => renderStickerBuilder(null)],
@@ -3363,6 +3486,8 @@
     [/^#\/clean$/, renderClean],
     [/^#\/jobs$/, renderJobs],
     [/^#\/today$/, renderToday],
+    [/^#\/room-edit\/([\w-]+)$/, m => renderRoomEdit(m[1])],
+    [/^#\/pick\/(tidy|jobs)$/, m => renderPickRoom(m[1])],
     [/^#\/where$/, renderWhere],
     [/^#\/tidy$/, () => { if (tidy.i >= tidy.steps.length && tidy.steps.length) tidy = { mode: tidy.mode, picks: [], steps: [], i: 0, done: new Set() }; renderTidy(); }],
     [/^#\/tidy\/go$/, renderTidyGo],
@@ -3376,6 +3501,9 @@
   const openToEveryone = /^#\/(who|people\/.+|sticker\/.+)$/;
 
   function renderRoute(hash) {
+    const rm = hash.match(/^#\/rooms\/([\w-]+)/);
+    if (rm && S.data.rooms && S.data.rooms[rm[1]]) roomId = rm[1];
+    else if (rm && rm[1] !== 'my-room') { location.replace('#/rooms'); return true; }
     for (const [re, fn] of routes) {
       const m = hash.match(re);
       if (m) { fn(m); return true; }
@@ -3397,9 +3525,9 @@
     // Parent mode turns off whenever you leave the page.
     if (hash !== lastHash) parentUnlocked = false;
     // Leaving a piece's page lets its front view fit fresh next time.
-    if (pieceScale && !hash.startsWith(`#/rooms/my-room/piece/${pieceScale.id}`)) pieceScale = null;
+    if (pieceScale && !hash.startsWith(`${RP()}/piece/${pieceScale.id}`)) pieceScale = null;
     if (hash !== '#/backup') backupUnlocked = false;
-    if (hash !== lastHash && !hash.startsWith('#/rooms/my-room')) mapStep = null;
+    if (hash !== lastHash && !hash.startsWith(`${RP()}`)) mapStep = null;
     if (hash !== lastHash) mapSelected = null;
     lastHash = hash;
     closeModal();
